@@ -62,7 +62,7 @@
 
         /* Чат-зона */
         .chat-main { flex: 1; display: flex; flex-direction: column; background: var(--chat-bg); position: relative; overflow: hidden; }
-        #chat-box { flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; }
+        #chat-box { flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; background-size: cover; background-position: center; }
         
         /* Сообщения */
         .msg { display: flex; align-items: flex-end; margin: 6px 0; max-width: 85%; }
@@ -157,6 +157,15 @@
             </label>
             <div class="settings-option" onclick="toggleTheme()">
                 <span>🌓 Сменить тему оформления</span>
+                <span style="color:#666;">➔</span>
+            </div>
+            <label class="settings-option" style="cursor:pointer; margin:0;">
+                <span>🖼 Обои для чатов</span>
+                <span style="color:#666;">➔</span>
+                <input type="file" accept="image/*" style="display:none;" onchange="setWallpaper(this)">
+            </label>
+            <div class="settings-option" onclick="resetWallpaper()">
+                <span>🗑 Сбросить обои</span>
                 <span style="color:#666;">➔</span>
             </div>
         </div>
@@ -394,6 +403,7 @@
             lastMessagesCount = 0;
             document.getElementById('active-chat-user').innerText = username;
             document.getElementById('chat-box').innerHTML = '';
+            applyWallpaper();
             toggleStickers(false);
             showScreen('chat-screen');
             loadMessages();
@@ -550,6 +560,39 @@
                 img.onclick = () => sendSticker(st);
                 container.appendChild(img);
             });
+        }
+
+        function applyWallpaper() {
+            let wp = localStorage.getItem('vivi_wallpaper');
+            document.getElementById('chat-box').style.backgroundImage = wp ? `url(${wp})` : '';
+        }
+
+        function setWallpaper(input) {
+            let file = input.files && input.files[0];
+            if (!file) return;
+            let img = new Image();
+            img.onload = () => {
+                // сжимаем, чтобы не забить localStorage (лимит ~5 МБ, там же аватар и стикеры)
+                let scale = Math.min(1, 1080 / Math.max(img.width, img.height));
+                let c = document.createElement('canvas');
+                c.width = img.width * scale;
+                c.height = img.height * scale;
+                c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+                try {
+                    localStorage.setItem('vivi_wallpaper', c.toDataURL('image/jpeg', 0.7));
+                    applyWallpaper();
+                    alert('Обои установлены!');
+                } catch (e) {
+                    alert('Картинка слишком большая для памяти браузера');
+                }
+            };
+            img.src = URL.createObjectURL(file);
+            input.value = '';
+        }
+
+        function resetWallpaper() {
+            localStorage.removeItem('vivi_wallpaper');
+            applyWallpaper();
         }
 
         function toggleTheme() {
