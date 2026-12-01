@@ -100,6 +100,7 @@ input[type="search"]::-webkit-search-results-decoration { display: none; }
 #circle-live { width: 260px; height: 260px; border-radius: 50%; object-fit: cover; transform: scaleX(-1); border: 4px solid #ff4466; background: #000; box-shadow: 0 0 40px rgba(255,68,102,0.5); }
 #circle-timer { color: #fff; font-size: 1.1rem; font-family: monospace; }
 .circle-actions { display: flex; gap: 30px; }
+.video-msg { width: 240px; max-width: 100%; border-radius: 18px; display: block; background: #000; border: 1px solid var(--glass-border); }
 .ic { width: 1.25em; height: 1.25em; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
 .ic.chev { width: 1em; height: 1em; opacity: .5; }
 .ic.rec { color: #ff4466; }
@@ -111,6 +112,50 @@ input[type="search"]::-webkit-search-results-decoration { display: none; }
 .v-track { flex: 1; height: 6px; border-radius: 3px; background: rgba(127,127,127,0.3); overflow: hidden; cursor: pointer; }
 .v-bar { height: 100%; width: 0; background: currentColor; border-radius: 3px; }
 .v-time { font-size: 0.75rem; opacity: .7; min-width: 34px; text-align: right; }
+
+/* ---- реакции, меню, ответы ---- */
+:root { --heart: #ff7aa8; }
+[data-theme="light"] { --heart: #e0457b; }
+.glassy { background: var(--glass); -webkit-backdrop-filter: blur(22px) saturate(180%); backdrop-filter: blur(22px) saturate(180%); border: 1px solid var(--glass-border); box-shadow: inset 0 1px 0 rgba(255,255,255,0.3), 0 8px 24px rgba(0,0,0,0.22); }
+.ic.heart { fill: var(--heart); stroke: var(--heart); }
+#chat-box { overflow-x: hidden; }
+.msg { position: relative; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: transform .2s ease; }
+.msg.swiping { transition: none; }
+.msg-col { display: flex; flex-direction: column; order: 1; min-width: 0; max-width: 100%; }
+.msg:not(.my-msg) .msg-col { align-items: flex-start; }
+.msg.my-msg .msg-col { align-items: flex-end; }
+.msg.flash .msg-body { outline: 2px solid var(--heart); outline-offset: 2px; }
+.reacts { margin-top: -8px; padding: 0 8px; z-index: 2; }
+.react-pill { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 12px; font-size: .75rem; cursor: pointer; }
+.react-pill .ic { width: 14px; height: 14px; }
+.react-pill.mine { border-color: var(--heart); }
+.heart-pop { position: absolute; width: 46px; height: 46px; margin: -23px 0 0 -23px; pointer-events: none; z-index: 5; animation: heartpop .75s ease-out forwards; }
+.heart-pop .ic { width: 100%; height: 100%; }
+@keyframes heartpop { 0% { transform: scale(.3); opacity: 0; } 30% { transform: scale(1.15); opacity: 1; } 60% { transform: scale(1); opacity: 1; } 100% { transform: translateY(-22px) scale(1); opacity: 0; } }
+.swipe-ico { position: absolute; left: calc(100% + 10px); top: 50%; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; pointer-events: none; opacity: var(--sw, 0); transform: translateY(-50%) scale(calc(.5 + var(--sw, 0) * .5)); background: var(--glass); border: 1px solid var(--glass-border); color: var(--text); }
+.swipe-ico .ic { width: 16px; height: 16px; }
+.reply-q { border-left: 3px solid currentColor; padding: 3px 8px; margin-bottom: 6px; border-radius: 4px; background: rgba(255,255,255,0.12); font-size: .8rem; display: flex; flex-direction: column; max-width: 230px; cursor: pointer; }
+.reply-q b { opacity: .9; }
+.reply-q span, .pb-text span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .7; }
+.fwd-l { font-size: .72rem; opacity: .7; margin-bottom: 4px; display: flex; align-items: center; gap: 4px; }
+.fwd-l .ic { width: 13px; height: 13px; }
+.pb-text { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: .8rem; }
+.pb-text b { color: var(--accent); }
+.pin-bar { margin: 6px 8px 0; border-radius: 16px; padding: 6px 10px; display: none; align-items: center; gap: 10px; flex-shrink: 0; cursor: pointer; }
+.reply-bar { display: none; align-items: center; gap: 10px; padding: 2px 6px 8px; margin-bottom: 8px; border-bottom: 1px solid var(--glass-border); }
+#menu-backdrop, #fwd-backdrop { position: fixed; inset: 0; z-index: 950; display: none; background: rgba(0,0,0,0.25); opacity: 0; transition: opacity .2s; }
+#fwd-backdrop { z-index: 965; }
+#menu-backdrop.show, #fwd-backdrop.show { opacity: 1; }
+#msg-menu { position: fixed; z-index: 960; min-width: 190px; border-radius: 18px; padding: 6px; display: none; opacity: 0; transform: scale(.85); transition: opacity .18s ease, transform .24s cubic-bezier(.2,.9,.3,1.15); }
+#msg-menu.show { opacity: 1; transform: scale(1); }
+#msg-menu button { width: 100%; justify-content: flex-start; gap: 12px; background: transparent; box-shadow: none; border: none; color: var(--text); font-weight: 500; padding: 12px 14px; border-radius: 12px; }
+#msg-menu button:active { background: rgba(255,255,255,0.18); }
+#fwd-sheet { position: fixed; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); max-height: 60%; z-index: 970; border-radius: 24px; padding: 12px; display: none; flex-direction: column; transform: translateY(115%); transition: transform .3s cubic-bezier(.2,.9,.3,1); }
+#fwd-sheet.show { transform: translateY(0); }
+.fwd-title { font-weight: bold; padding: 4px 6px 10px; }
+#fwd-list { overflow-y: auto; }
+#toast { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 10px); padding: 10px 18px; border-radius: 16px; z-index: 980; opacity: 0; pointer-events: none; transition: all .25s; font-size: .9rem; }
+#toast.show { opacity: 1; transform: translate(-50%, 0); }
 </style>
 </head>
 <body>
@@ -134,6 +179,12 @@ input[type="search"]::-webkit-search-results-decoration { display: none; }
 <symbol id="i-vnote" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.6"/></symbol>
 <symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3L10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5z"/></symbol>
 <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 4l2.5 5.2 5.5.8-4 3.9.9 5.6L12 17l-4.9 2.5.9-5.6-4-3.9 5.5-.8z"/></symbol>
+<symbol id="i-attach" viewBox="0 0 24 24"><path d="M20 11.5l-7.8 7.8a4.5 4.5 0 0 1-6.4-6.4l8-8a3 3 0 0 1 4.3 4.3l-8 8a1.5 1.5 0 0 1-2.1-2.1l7.3-7.3"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/></symbol>
+<symbol id="i-reply" viewBox="0 0 24 24"><path d="M10 6L4 11.5 10 17M4 11.5h9a7 7 0 0 1 7 7"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11.5" height="11.5" rx="3"/><path d="M15.5 8.5V6.5a2.5 2.5 0 0 0-2.5-2.5H6.5A2.5 2.5 0 0 0 4 6.5V13a2.5 2.5 0 0 0 2.5 2.5h2"/></symbol>
+<symbol id="i-forward" viewBox="0 0 24 24"><path d="M14 6l6 5.5-6 5.5M20 11.5h-9a7 7 0 0 0-7 7"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3.5H7L10 10z"/><path d="M12 13.5V20"/></symbol>
 </defs></svg>
 
 <div id="splash">
@@ -195,6 +246,12 @@ input[type="search"]::-webkit-search-results-decoration { display: none; }
         <button onclick="promptVideoUrl()" class="icon-btn" style="padding:0 5px;"><svg class="ic"><use href="#i-film"/></svg></button>
     </div>
 
+    <div id="pin-bar" class="pin-bar glassy" onclick="gotoMsg(pinnedId)">
+        <svg class="ic "><use href="#i-pin"/></svg>
+        <div class="pb-text"><b>Закреплённое сообщение</b><span id="pin-prev"></span></div>
+        <button class="icon-btn" onclick="event.stopPropagation(); togglePin(pinnedId)"><svg class="ic "><use href="#i-x"/></svg></button>
+    </div>
+
     <div id="video-container" class="video-wrap">
         <div class="video-bar">
             <span id="video-status-text">Совместный просмотр</span>
@@ -219,11 +276,17 @@ input[type="search"]::-webkit-search-results-decoration { display: none; }
         </div>
 
         <div class="input-panel">
+            <div id="reply-bar" class="reply-bar">
+                <svg class="ic "><use href="#i-reply"/></svg>
+                <div class="pb-text"><b id="rb-name"></b><span id="rb-prev"></span></div>
+                <button class="icon-btn" onclick="cancelReply()"><svg class="ic "><use href="#i-x"/></svg></button>
+            </div>
             <div class="input-row">
                 <button type="button" class="ghost-btn" onclick="toggleStickers()" style="opacity:0.7;"><svg class="ic"><use href="#i-smile"/></svg></button>
                 <input type="search" id="msg-input" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" style="flex:1; min-width:0; padding:10px;" placeholder="Сообщение..." onclick="toggleStickers(false)" onkeydown="if(event.key==='Enter') { sendMsg(); event.preventDefault(); }">
                 <button type="button" id="mic-btn" class="ghost-btn" onclick="toggleVoice()"><svg class="ic"><use href="#i-mic"/></svg></button>
                 <button type="button" class="ghost-btn" onclick="startCircle()"><svg class="ic"><use href="#i-vnote"/></svg></button>
+                <label class="ghost-btn" style="cursor:pointer; display:inline-flex;"><svg class="ic"><use href="#i-attach"/></svg><input type="file" accept="audio/*,video/*" style="display:none;" onchange="sendFile(this)"></label>
                 <button type="button" ontouchstart="sendMsg(); event.preventDefault();" onclick="sendMsg();" style="padding:10px 15px;"><svg class="ic"><use href="#i-send"/></svg></button>
             </div>
         </div>
@@ -238,6 +301,12 @@ input[type="search"]::-webkit-search-results-decoration { display: none; }
         <button onclick="finishCircle(true)" style="padding:14px 22px;"><svg class="ic"><use href="#i-send"/></svg> Отправить</button>
     </div>
 </div>
+
+<div id="menu-backdrop" onclick="closeMenu()"></div>
+<div id="msg-menu" class="glassy"></div>
+<div id="fwd-backdrop" onclick="closeForward()"></div>
+<div id="fwd-sheet" class="glassy"><div class="fwd-title">Переслать</div><div id="fwd-list"></div></div>
+<div id="toast" class="glassy"></div>
 
 <audio id="msg-sound" src="https://assets.mixkit.co/active_storage/sfx/2357/2357-84.wav" preload="auto"></audio>
 
@@ -421,6 +490,9 @@ function renderChatsList() {
 function openChat(username) {
     currentChatUser = username;
     lastMessagesCount = 0;
+    lastSig = ''; pinnedId = null; currentMessages = [];
+    cancelReply();
+    document.getElementById('pin-bar').style.display = 'none';
     let isFav = username === myUsername;
     document.getElementById('active-chat-user').innerText = isFav ? 'Избранное' : username;
     if (isFav) {
@@ -451,6 +523,7 @@ async function loadMessages() {
     let data = await res.json();
     let messages = data.messages;
     let video = data.video;
+    pinnedId = data.pinned || null;
 
     if (video && video.url) {
         if (currentVideoUrl !== video.url) {
@@ -465,7 +538,10 @@ async function loadMessages() {
         currentVideoUrl = '';
     }
 
-    if (messages.length === lastMessagesCount) return;
+    let sig = JSON.stringify([messages.length, messages.map(m => (m.hearts || []).join('+')), pinnedId]);
+    if (sig === lastSig) return;
+    lastSig = sig;
+    currentMessages = messages;
 
     if (messages.length > lastMessagesCount && lastMessagesCount > 0) {
         let lastMsg = messages[messages.length - 1];
@@ -473,6 +549,7 @@ async function loadMessages() {
     }
 
     let box = document.getElementById('chat-box');
+    let prevTop = box.scrollTop, atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
     box.innerHTML = '';
     messages.forEach(m => {
         let isMe = m.from === myUsername;
@@ -481,6 +558,9 @@ async function loadMessages() {
         let content, bodyCls = 'msg-body';
         if (m.is_voice) {
             content = `<div class="voice"><button type="button" class="v-btn" onclick="toggleVoicePlay(this)">${ICO_PLAY}</button><div class="v-track"><div class="v-bar"></div></div><span class="v-time">0:00</span><audio preload="metadata" src="${m.text}"></audio></div>`;
+        } else if (m.is_video) {
+            bodyCls = 'msg-body circle';
+            content = `<video class="video-msg" src="${m.text}#t=0.1" controls playsinline preload="metadata"></video>`;
         } else if (m.is_circle) {
             bodyCls = 'msg-body circle';
             content = `<video class="circle-video" src="${m.text}#t=0.1" playsinline loop preload="metadata" onclick="toggleCircle(this)"></video>`;
@@ -488,16 +568,22 @@ async function loadMessages() {
             bodyCls = 'msg-body sticker';
             content = `<img src="${m.text}" class="sticker-img">`;
         } else {
-            content = `<div>${m.text}</div>`;
+            content = `<div>${esc(m.text)}</div>`;
         }
         box.innerHTML += `
-            <div class="${cName}">
+            <div class="${cName}" data-id="${m.id}">
                 <img src="${avSrc}" class="av">
-                <div class="${bodyCls}">${content}</div>
+                <div class="msg-col">
+                    <div class="${bodyCls}">${fwdHtml(m)}${replyHtml(m)}${content}</div>
+                    ${reactsHtml(m)}
+                </div>
+                <div class="swipe-ico">${ico('reply')}</div>
             </div>`;
     });
     initVoices();
-    fixScroll();
+    updatePinBar();
+    let grew = messages.length > lastMessagesCount, lastM = messages[messages.length - 1];
+    if (atBottom || lastMessagesCount === 0 || (grew && lastM && lastM.from === myUsername)) fixScroll(); else box.scrollTop = prevTop;
     lastMessagesCount = messages.length;
 }
 
@@ -514,7 +600,7 @@ async function sendMsg() {
     setTimeout(() => { textEl.focus(); }, 10);
     await fetch('/send_private_message', {
         method: 'POST', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ from: myUsername, to: currentChatUser, text: text, is_sticker: false })
+        body: JSON.stringify({ from: myUsername, to: currentChatUser, text: text, is_sticker: false, reply_to: takeReply() })
     });
     loadMessages();
 }
@@ -524,7 +610,7 @@ async function sendSticker(base64) {
     toggleStickers(false);
     await fetch('/send_private_message', {
         method: 'POST', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ from: myUsername, to: currentChatUser, text: base64, is_sticker: true })
+        body: JSON.stringify({ from: myUsername, to: currentChatUser, text: base64, is_sticker: true, reply_to: takeReply() })
     });
     loadMessages();
 }
@@ -616,9 +702,13 @@ async function sendMedia(dataUrl, kind, to) {
     if (!to) return;
     let res = await fetch('/send_private_message', {
         method: 'POST', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ from: myUsername, to: to, text: dataUrl, is_sticker: false, is_voice: kind === 'voice', is_circle: kind === 'circle' })
+        body: JSON.stringify({ from: myUsername, to: to, text: dataUrl, is_sticker: false, is_voice: kind === 'voice', is_circle: kind === 'circle', is_video: kind === 'video', reply_to: takeReply() })
     });
-    if (!res.ok) alert('Не удалось отправить: файл слишком большой');
+    if (!res.ok) {
+        let msg = '';
+        try { msg = (await res.json()).message; } catch (e) {}
+        alert(msg || ('Не удалось отправить (ошибка ' + res.status + ')'));
+    }
     loadMessages();
 }
 
@@ -641,7 +731,7 @@ async function toggleVoice() {
         clearTimeout(voiceTimer);
         stream.getTracks().forEach(t => t.stop());
         btn.innerHTML = ICO_MIC;
-        let blob = new Blob(voiceChunks, { type: voiceRec.mimeType });
+        let blob = new Blob(voiceChunks, { type: (voiceRec.mimeType || 'audio/webm').split(';')[0] });
         let r = new FileReader();
         r.onload = () => sendMedia(r.result, 'voice', target);
         r.readAsDataURL(blob);
@@ -677,7 +767,7 @@ async function startCircle() {
         live.srcObject = null;
         document.getElementById('circle-overlay').style.display = 'none';
         if (!circleSend) return;
-        let blob = new Blob(circleChunks, { type: circleRec.mimeType });
+        let blob = new Blob(circleChunks, { type: (circleRec.mimeType || 'video/webm').split(';')[0] });
         let r = new FileReader();
         r.onload = () => sendMedia(r.result, 'circle', circleTarget);
         r.readAsDataURL(blob);
@@ -695,7 +785,239 @@ function finishCircle(send) {
     circleSend = send;
     if (circleRec && circleRec.state === 'recording') circleRec.stop();
 }
+/* ---------- Реакции, меню, ответы, закрепы, пересылка ---------- */
+let currentMessages = [], lastSig = '', pinnedId = null, replyTo = null, menuMsg = null, fwdId = null, noClickUntil = 0;
+let pstate = null, lastTap = { id: null, t: 0 }, singleTimer = null;
+
+function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+const ico = (n, c) => `<svg class="ic ${c || ''}"><use href="#i-${n}"/></svg>`;
+function findMsg(id) { return currentMessages.find(x => x.id === id); }
+function nameOf(m) { return m.from === myUsername ? 'Вы' : m.from; }
+function previewOf(m) {
+    if (m.is_sticker) return 'Стикер';
+    if (m.is_voice) return 'Голосовое сообщение';
+    if (m.is_circle) return 'Видеосообщение';
+    if (m.is_video) return 'Видео';
+    return String(m.text || '').slice(0, 80);
+}
+function fwdHtml(m) {
+    return m.forwarded_from ? `<div class="fwd-l">${ico('forward')} Переслано от ${esc(m.forwarded_from)}</div>` : '';
+}
+function replyHtml(m) {
+    if (!m.reply_to) return '';
+    let o = findMsg(m.reply_to);
+    return `<div class="reply-q" onclick="gotoMsg(${m.reply_to})"><b>${esc(o ? nameOf(o) : 'Сообщение')}</b><span>${esc(o ? previewOf(o) : 'недоступно')}</span></div>`;
+}
+function reactsHtml(m) {
+    let h = m.hearts || [];
+    if (!h.length) return '';
+    return `<div class="reacts"><span class="react-pill glassy ${h.includes(myUsername) ? 'mine' : ''}" onclick="reactHeart(${m.id})">${ico('heart', 'heart')}${h.length > 1 ? h.length : ''}</span></div>`;
+}
+function gotoMsg(id) {
+    let el = document.querySelector(`.msg[data-id="${id}"]`);
+    if (!el) return;
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    el.classList.add('flash');
+    setTimeout(() => el.classList.remove('flash'), 1300);
+}
+function toast(t) {
+    let el = document.getElementById('toast');
+    el.innerText = t; el.classList.add('show');
+    clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 1600);
+}
+function updatePinBar() {
+    let bar = document.getElementById('pin-bar');
+    let m = pinnedId ? findMsg(pinnedId) : null;
+    if (m) { document.getElementById('pin-prev').innerText = previewOf(m); bar.style.display = 'flex'; }
+    else bar.style.display = 'none';
+}
+async function togglePin(id) {
+    if (!id || !currentChatUser) return;
+    await fetch('/pin', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ me: myUsername, with_user: currentChatUser, id: id }) });
+    loadMessages();
+}
+function heartPop(id, x, y) {
+    let el = document.querySelector(`.msg[data-id="${id}"]`);
+    if (!el) return;
+    let r = el.getBoundingClientRect(), d = document.createElement('div');
+    d.className = 'heart-pop';
+    d.style.left = (x - r.left) + 'px'; d.style.top = (y - r.top) + 'px';
+    d.innerHTML = ico('heart', 'heart');
+    el.appendChild(d);
+    setTimeout(() => d.remove(), 800);
+}
+async function reactHeart(id, x, y) {
+    let m = findMsg(id);
+    if (!m) return;
+    if (x !== undefined && !(m.hearts || []).includes(myUsername)) heartPop(id, x, y);
+    await fetch('/react', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ id: id, user: myUsername }) });
+    loadMessages();
+}
+function startReply(id) {
+    let m = findMsg(id);
+    if (!m) return;
+    replyTo = id;
+    document.getElementById('rb-name').innerText = nameOf(m);
+    document.getElementById('rb-prev').innerText = previewOf(m);
+    document.getElementById('reply-bar').style.display = 'flex';
+    document.getElementById('msg-input').focus();
+}
+function cancelReply() {
+    replyTo = null;
+    let b = document.getElementById('reply-bar');
+    if (b) b.style.display = 'none';
+}
+function takeReply() { let r = replyTo; cancelReply(); return r; }
+
+function fallbackCopy(t, done) {
+    let a = document.createElement('textarea');
+    a.value = t; a.style.position = 'fixed'; a.style.opacity = '0';
+    document.body.appendChild(a); a.select();
+    try { document.execCommand('copy'); done(); } catch (e) {}
+    a.remove();
+}
+function copyText(t) {
+    let done = () => toast('Скопировано');
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(done).catch(() => fallbackCopy(t, done));
+    else fallbackCopy(t, done);
+}
+
+function openMenu(id) {
+    let m = findMsg(id);
+    let anchor = document.querySelector(`.msg[data-id="${id}"] .msg-col`);
+    if (!m || !anchor) return;
+    menuMsg = m;
+    let isText = !m.is_sticker && !m.is_voice && !m.is_circle && !m.is_video;
+    let menu = document.getElementById('msg-menu'), bd = document.getElementById('menu-backdrop');
+    menu.innerHTML =
+        `<button data-act="reply">${ico('reply')} Ответить</button>` +
+        (isText ? `<button data-act="copy">${ico('copy')} Копировать</button>` : '') +
+        `<button data-act="forward">${ico('forward')} Переслать</button>` +
+        `<button data-act="pin">${ico('pin')} ${pinnedId === id ? 'Открепить' : 'Закрепить'}</button>`;
+    bd.style.display = 'block'; menu.style.display = 'block';
+    let r = anchor.getBoundingClientRect();
+    let mw = menu.offsetWidth, mh = menu.offsetHeight;
+    let below = r.bottom + 8 + mh < window.innerHeight - 10;
+    let top = below ? r.bottom + 8 : Math.max(10, r.top - mh - 8);
+    let mine = m.from === myUsername;
+    let left = Math.min(Math.max(8, mine ? r.right - mw : r.left), window.innerWidth - mw - 8);
+    menu.style.top = top + 'px'; menu.style.left = left + 'px';
+    menu.style.transformOrigin = (below ? 'top ' : 'bottom ') + (mine ? 'right' : 'left');
+    requestAnimationFrame(() => { bd.classList.add('show'); menu.classList.add('show'); });
+}
+function closeMenu() {
+    let bd = document.getElementById('menu-backdrop'), menu = document.getElementById('msg-menu');
+    bd.classList.remove('show'); menu.classList.remove('show');
+    setTimeout(() => { if (!menu.classList.contains('show')) { bd.style.display = 'none'; menu.style.display = 'none'; } }, 240);
+}
+document.getElementById('msg-menu').addEventListener('click', e => {
+    let b = e.target.closest('button');
+    if (!b || !menuMsg) return;
+    let m = menuMsg, act = b.dataset.act;
+    closeMenu();
+    if (act === 'reply') startReply(m.id);
+    else if (act === 'copy') copyText(m.text);
+    else if (act === 'forward') openForward(m.id);
+    else if (act === 'pin') togglePin(m.id);
+});
+
+function openForward(id) {
+    fwdId = id;
+    let list = document.getElementById('fwd-list');
+    list.innerHTML = '';
+    let add = (to, label, av) => {
+        let d = document.createElement('div');
+        d.className = 'chat-item';
+        d.innerHTML = (av ? `<img src="${av}">` : `<div class="fav-av">${ico('star')}</div>`) + `<div class="chat-info"><span class="name">${esc(label)}</span></div>`;
+        d.onclick = () => doForward(to);
+        list.appendChild(d);
+    };
+    add(myUsername, 'Избранное', '');
+    Object.keys(chatPartners).forEach(u => add(u, u, chatPartners[u] || 'https://www.w3schools.com/howto/img_avatar.png'));
+    let bd = document.getElementById('fwd-backdrop'), sh = document.getElementById('fwd-sheet');
+    bd.style.display = 'block'; sh.style.display = 'flex';
+    sh.offsetWidth;
+    requestAnimationFrame(() => { bd.classList.add('show'); sh.classList.add('show'); });
+}
+function closeForward() {
+    let bd = document.getElementById('fwd-backdrop'), sh = document.getElementById('fwd-sheet');
+    bd.classList.remove('show'); sh.classList.remove('show');
+    setTimeout(() => { if (!sh.classList.contains('show')) { bd.style.display = 'none'; sh.style.display = 'none'; } }, 320);
+}
+async function doForward(to) {
+    closeForward();
+    let r = await fetch('/forward', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ from: myUsername, to: to, id: fwdId }) });
+    if (r.ok) { toast('Переслано'); if (to === currentChatUser) loadMessages(); }
+    else toast('Не удалось переслать');
+}
+
+/* Жесты: тап = меню, двойной тап = сердечко, долгий тап = меню, свайп влево = ответ */
+const chatBoxEl = document.getElementById('chat-box');
+function endSwipe(s) { s.el.classList.remove('swiping'); s.el.style.transform = ''; s.el.style.removeProperty('--sw'); }
+chatBoxEl.addEventListener('contextmenu', e => e.preventDefault());
+chatBoxEl.addEventListener('pointerdown', e => {
+    let el = e.target.closest('.msg');
+    if (!el) return;
+    let s = pstate = { el: el, id: Number(el.dataset.id), x: e.clientX, y: e.clientY, moved: false, swiping: false, handled: false, target: e.target };
+    s.lp = setTimeout(() => {
+        if (pstate === s && !s.moved) { s.handled = true; noClickUntil = Date.now() + 600; openMenu(s.id); }
+    }, 450);
+});
+chatBoxEl.addEventListener('pointermove', e => {
+    let s = pstate;
+    if (!s) return;
+    let dx = e.clientX - s.x, dy = e.clientY - s.y;
+    if (!s.moved && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) {
+        s.moved = true; clearTimeout(s.lp);
+        if (Math.abs(dx) > Math.abs(dy) && dx < 0) { s.swiping = true; s.el.classList.add('swiping'); }
+    }
+    if (s.swiping) {
+        let d = Math.min(0, Math.max(dx, -70));
+        s.el.style.transform = `translateX(${d}px)`;
+        s.el.style.setProperty('--sw', Math.min(1, -d / 55));
+    }
+});
+chatBoxEl.addEventListener('pointerup', e => {
+    let s = pstate;
+    pstate = null;
+    if (!s) return;
+    clearTimeout(s.lp);
+    if (s.swiping) { let dx = e.clientX - s.x; endSwipe(s); if (dx <= -55) startReply(s.id); return; }
+    if (s.moved || s.handled) return;
+    if (s.target.closest('.v-btn, .v-track, .circle-video, .video-msg, .reply-q, .react-pill')) return;
+    let now = Date.now();
+    if (lastTap.id === s.id && now - lastTap.t < 280) {
+        clearTimeout(singleTimer);
+        lastTap = { id: null, t: 0 };
+        reactHeart(s.id, e.clientX, e.clientY);
+        return;
+    }
+    lastTap = { id: s.id, t: now };
+    clearTimeout(singleTimer);
+    singleTimer = setTimeout(() => openMenu(s.id), 290);
+});
+chatBoxEl.addEventListener('pointercancel', () => {
+    let s = pstate;
+    pstate = null;
+    if (!s) return;
+    clearTimeout(s.lp);
+    if (s.swiping) endSwipe(s);
+});
+
+async function sendFile(input) {
+    let f = input.files && input.files[0];
+    input.value = '';
+    if (!f || !currentChatUser) return;
+    if (f.size > 12 * 1024 * 1024) return alert('Файл больше 12 МБ');
+    let kind = f.type.startsWith('audio/') ? 'voice' : (f.type.startsWith('video/') ? 'video' : '');
+    if (!kind) return alert('Можно отправлять только аудио и видео');
+    let to = currentChatUser;
+    let r = new FileReader();
+    r.onload = () => sendMedia(r.result, kind, to);
+    r.readAsDataURL(f);
+}
 function toggleVoicePlay(btn) {
+    if (Date.now() < noClickUntil) return;
     let a = btn.closest('.voice').querySelector('audio');
     document.querySelectorAll('.voice audio').forEach(o => { if (o !== a) o.pause(); });
     if (a.paused) a.play(); else a.pause();
@@ -716,6 +1038,7 @@ function initVoices() {
     });
 }
 function toggleCircle(v) {
+    if (Date.now() < noClickUntil) return;
     document.querySelectorAll('.circle-video').forEach(o => { if (o !== v) o.pause(); });
     if (v.paused) v.play(); else v.pause();
 }
