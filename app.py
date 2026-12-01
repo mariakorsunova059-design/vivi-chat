@@ -1,18 +1,26 @@
 from flask import Flask, render_template, request, jsonify, send_file
-import time, base64, io, uuid
+import time, base64, io, uuid, itertools
 
 app = Flask(__name__)
+app.config['MAX_CONTENT_LENGTH'] = 40 * 1024 * 1024
+
+
+@app.errorhandler(413)
+def too_large(e):
+    return jsonify({"status": "error", "message": "Файл слишком большой (максимум ~12 МБ)"}), 413
 
 # Хранилища данных в памяти сервера
 # active_users = { username: {"avatar": base64, "last_seen": timestamp} }
 active_users = {}
 private_messages = []
+msg_ids = itertools.count(1)  # сквозные id сообщений
+pinned = {}  # { chat_id: id закреплённого сообщения }
 # shared_videos = { "user1-user2": {"url": str, "status": str} }
 shared_videos = {}
 # media_store = { id: (mime, bytes) } — голосовые и кружки лежат отдельно,
 # чтобы не гонять тяжёлые файлы при каждом обновлении чата
 media_store = {}
-MAX_MEDIA = 4 * 1024 * 1024  # 4 МБ на файл
+MAX_MEDIA = 15 * 1024 * 1024  # 15 МБ на файл
 
 
 def get_chat_id(u1, u2):
@@ -21,7 +29,7 @@ def get_chat_id(u1, u2):
 
 def save_media(data_url):
     try:
-        header, b64 = data_url.split(',', 1)
+        header, b64 = data_url.split(';base64,', 1)
         mime = header.split(':', 1)[1].split(';')[0]
         raw = base64.b64decode(b64)
     except Exception:
@@ -30,6 +38,9 @@ def save_media(data_url):
         return None
     mid = uuid.uuid4().hex
     media_store[mid] = (mime, raw)
+    # не даём памяти раздуваться: храним максимум ~150 МБ, старые удаляем
+    while sum(len(v[1]) for v in media_store.values()) > 150 * 1024 * 1024 and len(media_store) > 1:
+        media_store.pop(next(iter(media_store)))
     return mid
 
 
@@ -115,7 +126,7 @@ def get_messages():
         if (m['from'] == me and m['to'] == with_user) or (m['from'] == with_user and m['to'] == me)
     ]
     video_data = shared_videos.get(chat_id, {"url": "", "status": ""})
-    return jsonify({"messages": chat_history, "video": video_data})
+    return jsonify({"messages": chat_history, "video": video_data, "pinned": pinned.get(chat_id)})
 
 
 # Отправка личного сообщения / стикера / голосового / кружка
@@ -128,12 +139,13 @@ def send_message():
     is_sticker = data.get('is_sticker', False)
     is_voice = data.get('is_voice', False)
     is_circle = data.get('is_circle', False)
+    is_video = data.get('is_video', False)
 
     if from_user and to_user:
-        if is_voice or is_circle:
+        if is_voice or is_circle or is_video:
             mid = save_media(text)
             if not mid:
-                return jsonify({"status": "error", "message": "Файл слишком большой"}), 400
+                return jsonify({"status": "error", "message": "Не удалось обработать файл (слишком большой или повреждён)"}), 400
             text = f"/media/{mid}"
 
         avatar_url = active_users.get(from_user, {}).get('avatar', '')
@@ -144,7 +156,12 @@ def send_message():
             'avatar': avatar_url,
             'is_sticker': is_sticker,
             'is_voice': is_voice,
-            'is_circle': is_circle
+            'is_circle': is_circle,
+            'is_video': is_video,
+            'id': next(msg_ids),
+            'reply_to': data.get('reply_to'),
+            'hearts': [],
+            'forwarded_from': None
         })
         return jsonify({"status": "success"}), 200
     return jsonify({"status": "error"}), 400
@@ -161,6 +178,70 @@ def share_video():
 
     chat_id = get_chat_id(me, with_user)
     shared_videos[chat_id] = {"url": url, "status": status_text}
+    return jsonify({"status": "success"}), 200
+
+
+def find_msg(mid):
+    for m in reversed(private_messages):
+        if m.get('id') == mid:
+            return m
+    return None
+
+
+# Реакция-сердечко (повторный запрос снимает реакцию)
+@app.route('/react', methods=['POST'])
+def react():
+    data = request.json
+    m = find_msg(data.get('id'))
+    user = data.get('user')
+    if not m or not user:
+        return jsonify({"status": "error"}), 400
+    hearts = m.setdefault('hearts', [])
+    if user in hearts:
+        hearts.remove(user)
+    else:
+        hearts.append(user)
+    return jsonify({"status": "success"}), 200
+
+
+# Закрепить / открепить сообщение в чате
+@app.route('/pin', methods=['POST'])
+def pin():
+    data = request.json
+    me = data.get('me')
+    with_user = data.get('with_user')
+    mid = data.get('id')
+    if not me or not with_user or mid is None:
+        return jsonify({"status": "error"}), 400
+    cid = get_chat_id(me, with_user)
+    if pinned.get(cid) == mid:
+        pinned.pop(cid, None)
+    else:
+        pinned[cid] = mid
+    return jsonify({"status": "success"}), 200
+
+
+# Переслать сообщение в другой чат
+@app.route('/forward', methods=['POST'])
+def forward():
+    data = request.json
+    me = data.get('from')
+    to = data.get('to')
+    src = find_msg(data.get('id'))
+    if not me or not to or not src or me not in (src['from'], src['to']):
+        return jsonify({"status": "error"}), 400
+    new = {k: src.get(k, False) for k in ('is_sticker', 'is_voice', 'is_circle', 'is_video')}
+    new.update({
+        'id': next(msg_ids),
+        'from': me,
+        'to': to,
+        'text': src['text'],
+        'avatar': active_users.get(me, {}).get('avatar', ''),
+        'reply_to': None,
+        'hearts': [],
+        'forwarded_from': src.get('forwarded_from') or src['from']
+    })
+    private_messages.append(new)
     return jsonify({"status": "success"}), 200
 
 
